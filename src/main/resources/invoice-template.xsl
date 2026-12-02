@@ -28,6 +28,13 @@
         <xsl:attribute name="padding-bottom">2pt</xsl:attribute>
     </xsl:attribute-set>
 
+    <!-- Rounds to 2 decimal places half away from zero, for display only; uses exact xs:decimal when possible -->
+    <xsl:function name="this:round-half-up">
+        <xsl:param name="value"/>
+        <xsl:variable name="num" select="if ($value castable as xs:decimal) then xs:decimal($value) else number($value)"/>
+        <xsl:sequence select="(if ($num lt 0) then -1 else 1) * floor(abs($num) * 100 + 0.5) div 100"/>
+    </xsl:function>
+
     <xsl:function name="this:format-bigdecimal" as="xs:string">
         <xsl:param name="value"/>
         <xsl:param name="suffix"/>
@@ -37,7 +44,7 @@
                 <xsl:value-of select="concat(format-number($num * 100, '# ##0,##', 'czech'), ' ', $suffix)"/>
             </xsl:when>
             <xsl:when test="exists($suffix) and normalize-space($suffix) != ''">
-                <xsl:value-of select="concat(format-number($num, '# ##0,#####', 'czech'), ' ', $suffix)"/>
+                <xsl:value-of select="concat(format-number(this:round-half-up($value), '# ##0,##', 'czech'), ' ', $suffix)"/>
             </xsl:when>
             <xsl:otherwise>
                 <xsl:value-of select="format-number($num, '# ##0,##', 'czech')"/>
@@ -114,7 +121,7 @@
                         <xsl:if test="ks"><fo:block xsl:use-attribute-sets="standard-margin">Konstantní symbol</fo:block></xsl:if>
                         <xsl:if test="ss"><fo:block xsl:use-attribute-sets="standard-margin">Specifický symbol</fo:block></xsl:if>
                         <fo:block xsl:use-attribute-sets="standard-margin">Způsob úhrady</fo:block>
-                        <fo:block xsl:use-attribute-sets="standard-margin">Datum vystavění</fo:block>
+                        <fo:block xsl:use-attribute-sets="standard-margin">Datum vystavení</fo:block>
                         <fo:block xsl:use-attribute-sets="standard-margin">Datum uskutečnění zdanitelného plnění</fo:block>
                         <fo:block xsl:use-attribute-sets="standard-margin" font-weight="bold">Datum splatnosti</fo:block>
                     </fo:table-cell>
@@ -256,6 +263,7 @@
             </fo:table-body>
         </fo:table>
 
+        <fo:block xsl:use-attribute-sets="standard-margin">Částky jednotlivých položek jsou zaokrouhleny na dvě desetinná místa. Celkové hodnoty jsou vypočteny z nezaokrouhlených částek.</fo:block>
         <fo:block xsl:use-attribute-sets="standard-margin"><xsl:value-of select="$DISCLAIMER"/></fo:block>
 
         <xsl:if test="position() != last()"><fo:block break-after="page"/></xsl:if>
